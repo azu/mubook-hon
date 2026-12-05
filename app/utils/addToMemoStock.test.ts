@@ -1,5 +1,5 @@
 import { describe, it } from "node:test";
-import { addToMemoStock, MemoStockItem } from "./addToMemoStock";
+import { addToMemoStock, isStockedMemo, MemoStockItem } from "./addToMemoStock";
 import assert from "node:assert/strict";
 
 describe("addToMemoStock", () => {
@@ -86,5 +86,38 @@ describe("addToMemoStock", () => {
         assert.strictEqual(stock[0].text, "First");
         assert.strictEqual(stock[1].text, "Second");
         assert.strictEqual(stock[2].text, "Third");
+    });
+
+    it("should not add the same text twice (e.g. repeated taps on the stock button)", () => {
+        let stock: MemoStockItem[] = [];
+        const selected: MemoStockItem = { text: "Same", selectors: { start: "a", end: "b" } };
+
+        stock = addToMemoStock(stock, selected);
+        const afterSecondTap = addToMemoStock(stock, { ...selected });
+
+        assert.strictEqual(afterSecondTap.length, 1);
+        assert.strictEqual(afterSecondTap, stock);
+    });
+
+    it("should not add the same text even if it is not the last item", () => {
+        let stock: MemoStockItem[] = [];
+        stock = addToMemoStock(stock, { text: "First", selectors: { start: "a", end: "b" } });
+        stock = addToMemoStock(stock, { text: "Second", selectors: { start: "c", end: "d" } });
+        stock = addToMemoStock(stock, { text: "First", selectors: { start: "a", end: "b" } });
+
+        assert.deepStrictEqual(
+            stock.map((item) => item.text),
+            ["First", "Second"]
+        );
+    });
+});
+
+describe("isStockedMemo", () => {
+    it("should return true only when the same text is stocked", () => {
+        const stock: MemoStockItem[] = [{ text: "Stocked", selectors: {} }];
+
+        assert.strictEqual(isStockedMemo(stock, { text: "Stocked", selectors: {} }), true);
+        assert.strictEqual(isStockedMemo(stock, { text: "Other", selectors: {} }), false);
+        assert.strictEqual(isStockedMemo(stock, null), false);
     });
 });

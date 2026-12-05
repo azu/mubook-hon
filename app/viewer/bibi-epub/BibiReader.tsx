@@ -19,6 +19,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useOnetimeStorage } from "../../settings/TemporaryStorage";
 import { Loading } from "../../components/Loading";
 import { joinMemoStock } from "../../utils/joinMemoStock";
+import { addToMemoStock, MemoStockItem } from "../../utils/addToMemoStock";
 import styles from "./BibiReader.module.css";
 
 const getSetupWorker = async () => {
@@ -329,7 +330,7 @@ export const BibiReader: FC<BibiReaderProps> = (props) => {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
-    const [memoStock, setMemoStock] = useState<{ text: string; selectors: { start: string; end: string } }[]>([]);
+    const [memoStock, setMemoStock] = useState<MemoStockItem[]>([]);
     const [isTranslation, setIsTranslation] = useState(props.translation);
     const onClickTranslationButton = useCallback(async () => {
         if (!bibiFrame.current) {
@@ -610,9 +611,7 @@ export const BibiReader: FC<BibiReaderProps> = (props) => {
             if (!selected?.text) {
                 return;
             }
-            setMemoStock((prev) => {
-                return [...prev, selected];
-            });
+            setMemoStock((prev) => addToMemoStock(prev, selected));
         }
     }, []);
 
