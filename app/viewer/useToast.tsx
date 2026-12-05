@@ -19,7 +19,14 @@ const formatMarkerPosition = (marker: BookMarker | undefined): string | number =
     return "";
 };
 
-type NotifyMessage = { title: string; type: "success" | "error" };
+type NotifyMessage = { title: string; type: "success" | "error" | "info" };
+
+const NOTIFY_BACKGROUND: Record<NotifyMessage["type"], string> = {
+    success: "rgba(0, 128, 0, 0.9)",
+    error: "rgba(200, 0, 0, 0.9)",
+    // 成功でも失敗でもないお知らせ（例: すでにストック済み）
+    info: "rgba(60, 60, 60, 0.9)"
+};
 
 export const useToast = () => {
     const [open, setOpen] = useState(false);
@@ -80,8 +87,7 @@ export const useToast = () => {
                         open={notifyOpen}
                         onOpenChange={setNotifyOpen}
                         style={{
-                            background:
-                                notifyMessage.type === "success" ? "rgba(0, 128, 0, 0.9)" : "rgba(200, 0, 0, 0.9)"
+                            background: NOTIFY_BACKGROUND[notifyMessage.type]
                         }}
                     >
                         <Toast.Title className="ToastTitle" style={{ color: "white" }}>

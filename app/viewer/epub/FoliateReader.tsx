@@ -1240,7 +1240,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
             }
             if (isStockedMemo(memoStock, selected)) {
                 shakeElement(stockMemoButtonRef.current);
-                notify({ title: "Already stocked", type: "success" });
+                notify({ title: "Already stocked", type: "info" });
                 return;
             }
             setMemoStock((prev) => addToMemoStock(prev, selected));

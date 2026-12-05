@@ -622,7 +622,7 @@ export const BibiReader: FC<BibiReaderProps> = (props) => {
             }
             if (isStockedMemo(memoStock, selected)) {
                 shakeElement(stockMemoButtonRef.current);
-                notify({ title: "Already stocked", type: "success" });
+                notify({ title: "Already stocked", type: "info" });
                 return;
             }
             setMemoStock((prev) => addToMemoStock(prev, selected));
