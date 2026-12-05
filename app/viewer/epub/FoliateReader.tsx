@@ -13,7 +13,8 @@ import { useUserSettings, TapAction, TAP_PRESET_DEFAULT } from "../../settings/u
 import { useToast } from "../useToast";
 import { Loading } from "../../components/Loading";
 import { joinMemoStock } from "../../utils/joinMemoStock";
-import { addToMemoStock, MemoStockItem } from "../../utils/addToMemoStock";
+import { shakeElement } from "../../utils/shakeElement";
+import { addToMemoStock, isStockedMemo, MemoStockItem } from "../../utils/addToMemoStock";
 import { clearIndexedDBCache } from "../../lib/clearIndexedDBCache";
 import { typedStorage } from "../../lib/storageKeys";
 import { extractFullText } from "./extractFullText";
@@ -407,6 +408,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
             });
     }, [currentBook, isUploadEnabled, notify, props.fileBlob, uploadFile, uploadTextFile]);
     const [memoStock, setMemoStock] = useState<MemoStockItem[]>([]);
+    const stockMemoButtonRef = useRef<HTMLButtonElement>(null);
     const [canMemoContent, setCanMemoContent] = useState(false);
     const [isAddingMemo, setIsAddingMemo] = useState(false);
     const [showTOC, setShowTOC] = useState(false);
@@ -1208,10 +1210,34 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
         };
     }, []);
 
+    const clearSelection = useCallback(() => {
+        const view = viewRef.current;
+        if (!view) return;
+        // 選択解除は後始末なので、失敗しても呼び出し元の処理の失敗として扱わない
+        try {
+            const contents = view.renderer.getContents();
+            for (const { doc } of contents) {
+                doc.getSelection()?.removeAllRanges();
+            }
+        } catch (error) {
+            console.warn("[FoliateReader] failed to clear selection", error);
+        }
+    }, []);
+
     const onClickStockMemo = useCallback(() => {
         try {
-            const selected = getSelectedText() ?? getCurrentPageText();
+            const selectedText = getSelectedText();
+            const selected = selectedText ?? getCurrentPageText();
             if (!selected?.text) {
+                return;
+            }
+            // ストックに入れたら選択を外し、ボタンの連打で同じ選択を送り続けないようにする
+            if (selectedText) {
+                clearSelection();
+            }
+            if (isStockedMemo(memoStock, selected)) {
+                shakeElement(stockMemoButtonRef.current);
+                notify({ title: "Already stocked", type: "success" });
                 return;
             }
             setMemoStock((prev) => addToMemoStock(prev, selected));
@@ -1219,7 +1245,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
             console.error("[FoliateReader] onClickStockMemo failed", error);
             notify({ title: "Failed to stock memo", type: "error" });
         }
-    }, [getSelectedText, getCurrentPageText, notify]);
+    }, [getSelectedText, getCurrentPageText, clearSelection, memoStock, notify]);
 
     const onClickMemo = useCallback(async () => {
         const view = viewRef.current;
@@ -1258,16 +1284,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
                 }
             });
             setMemoStock([]);
-            // Clear selection
-            // 選択解除は後始末なので、失敗してもメモ追加の失敗として扱わない
-            try {
-                const contents = view.renderer.getContents();
-                for (const { doc } of contents) {
-                    doc.getSelection()?.removeAllRanges();
-                }
-            } catch (error) {
-                console.warn("[FoliateReader] failed to clear selection", error);
-            }
+            clearSelection();
         } catch (error) {
             console.error("[FoliateReader] onClickMemo failed", error);
             // ストックを残すと次回も同じ内容で失敗し続けるため、失敗時はストックを破棄する
@@ -1280,7 +1297,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
         } finally {
             setIsAddingMemo(false);
         }
-    }, [addMemo, getSelectedText, getCurrentPageText, memoStock, notify]);
+    }, [addMemo, getSelectedText, getCurrentPageText, clearSelection, memoStock, notify]);
 
     const onClickOpenNotionPage = useCallback(() => {
         if (!hasDataBook(currentBook)) return;
@@ -1541,6 +1558,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
                         }}
                     >
                         <button
+                            ref={stockMemoButtonRef}
                             className={`Button small violet ${styles.memoButton}`}
                             disabled={!canMemoContent || isAddingMemo}
                             title="Stock Memo"
