@@ -19,6 +19,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useOnetimeStorage } from "../../settings/TemporaryStorage";
 import { Loading } from "../../components/Loading";
 import { joinMemoStock } from "../../utils/joinMemoStock";
+import { shakeElement } from "../../utils/shakeElement";
+import { addToMemoStock, isStockedMemo, MemoStockItem } from "../../utils/addToMemoStock";
 import styles from "./BibiReader.module.css";
 
 const getSetupWorker = async () => {
@@ -329,7 +331,8 @@ export const BibiReader: FC<BibiReaderProps> = (props) => {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
-    const [memoStock, setMemoStock] = useState<{ text: string; selectors: { start: string; end: string } }[]>([]);
+    const [memoStock, setMemoStock] = useState<MemoStockItem[]>([]);
+    const stockMemoButtonRef = useRef<HTMLButtonElement>(null);
     const [isTranslation, setIsTranslation] = useState(props.translation);
     const onClickTranslationButton = useCallback(async () => {
         if (!bibiFrame.current) {
@@ -604,17 +607,27 @@ export const BibiReader: FC<BibiReaderProps> = (props) => {
         if (bibiFrame.current) {
             const contentWindow = bibiFrame.current.contentWindow as ContentWindow;
             // selected > page
-            const selected =
-                (await contentWindow.viewerController.getSelectedText()) ??
-                (await contentWindow.viewerController.getCurrentPageText());
+            const selectedText = await contentWindow.viewerController.getSelectedText();
+            const selected = selectedText ?? (await contentWindow.viewerController.getCurrentPageText());
             if (!selected?.text) {
                 return;
             }
-            setMemoStock((prev) => {
-                return [...prev, selected];
-            });
+            // ストックに入れたら選択を外し、ボタンの連打で同じ選択を送り続けないようにする
+            if (selectedText) {
+                try {
+                    await contentWindow.viewerController.removeSelection();
+                } catch (error) {
+                    console.warn("[BibiReader] failed to clear selection", error);
+                }
+            }
+            if (isStockedMemo(memoStock, selected)) {
+                shakeElement(stockMemoButtonRef.current);
+                notify({ title: "Already stocked", type: "info" });
+                return;
+            }
+            setMemoStock((prev) => addToMemoStock(prev, selected));
         }
-    }, []);
+    }, [memoStock, notify]);
 
     const onClickMemo = useCallback(async () => {
         if (bibiFrame.current) {
@@ -740,6 +753,7 @@ export const BibiReader: FC<BibiReaderProps> = (props) => {
                     </button>
                 </div>
                 <button
+                    ref={stockMemoButtonRef}
                     className={`Button small violet ${styles.memoButton}`}
                     hidden={!hasCompletedNotionSettings || menuState === "open"}
                     disabled={!canMemoContent || isAddingMemo}

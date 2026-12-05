@@ -9,7 +9,8 @@
 .ToastViewport {
     --viewport-padding: 25px;
     position: fixed;
-    bottom: 0;
+    /* 画面下のメモボタン（📁+N / Memo）に重ねると、通知が出ている間ボタンを押せなくなるので、その上に出す */
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 60px);
     right: 0;
     display: flex;
     flex-direction: column;
