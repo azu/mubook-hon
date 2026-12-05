@@ -1,6 +1,7 @@
 import { FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BookMarker, isBibiPositionMaker, isFoliatePositionMarker, isPdfJsPositionMarker } from "../notion/useNotion";
 import * as Toast from "@radix-ui/react-toast";
+import "./toast.css";
 
 const formatMarkerPosition = (marker: BookMarker | undefined): string | number => {
     if (!marker) {

@@ -308,6 +308,9 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
     });
     // disableSyncのときはNotion関連のUI（メモ欄やNotionページを開くボタン）も出さない
     const hasCompletedNotionSettings = !props.disableSync && hasNotionSettings;
+    // メモボタンの列は、表示確認ページ（disableSync）でも実機と同じ配置を確かめられるよう表示する
+    // ストックは端末内だけで完結するので使えるが、Notionへ保存する「Memo」ボタンは押せないようにする
+    const showMemoButtons = hasCompletedNotionSettings || Boolean(props.disableSync);
 
     // Tap zone settings
     const { userSettings } = useUserSettings();
@@ -1539,7 +1542,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
                 )}
 
                 {/* Memo buttons */}
-                {hasCompletedNotionSettings && viewerState.status === "ready" && menuState === "closed" && (
+                {showMemoButtons && viewerState.status === "ready" && menuState === "closed" && (
                     <div
                         style={{
                             position: "fixed",
@@ -1572,7 +1575,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
                         </button>
                         <button
                             className={`Button small violet ${styles.memoButton}`}
-                            disabled={!enableMemoButton}
+                            disabled={!enableMemoButton || !hasCompletedNotionSettings}
                             title="Add Memo"
                             style={{
                                 pointerEvents: "auto",
@@ -1591,7 +1594,7 @@ export const FoliateReader: FC<FoliateReaderProps> = (props) => {
                     className={styles.viewerContainer}
                     style={{
                         width: "100%",
-                        height: hasCompletedNotionSettings
+                        height: showMemoButtons
                             ? `calc(100% - ${isPWAStandaloneMode() ? MEMO_BUTTON_AREA_HEIGHT_PWA : MEMO_BUTTON_AREA_HEIGHT}px)`
                             : "100%"
                     }}

@@ -5,7 +5,6 @@ import { Dropbox, DropboxResponse } from "dropbox";
 import useSWR, { Fetcher, mutate, SWRConfig } from "swr";
 import { useIDBCacheProvider } from "../lib/useIDBCacheProvider";
 import { useDropbox } from "../dropbox/useDropbox";
-import "./toast.css";
 import type { BibiReaderProps } from "./bibi-epub/BibiReader";
 import type { FoliateReaderProps } from "./epub/FoliateReader";
 import { useSearchParams } from "next/navigation";
